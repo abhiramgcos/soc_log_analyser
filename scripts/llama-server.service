@@ -1,0 +1,31 @@
+[Unit]
+Description=llama.cpp server - VulnScan IP local AI analyst (127.0.0.1:8081)
+After=network.target
+
+[Service]
+User=llama
+Group=llama
+Environment=LD_LIBRARY_PATH=/opt/llama.cpp/lib
+# Model + flags are filled in by scripts/install-llama-server.sh (see README)
+EnvironmentFile=/opt/llama.cpp/llama-server.env
+ExecStart=/opt/llama.cpp/bin/llama-server --host 127.0.0.1 --port 8081 -m ${LLAMA_MODEL} --alias ${LLAMA_ALIAS} $LLAMA_ARGS
+Restart=always
+RestartSec=3
+Nice=5
+# Memory caps apply only if the kernel memory cgroup is on (Raspberry Pi OS boots with cgroup_disable=memory)
+MemoryHigh=5000M
+MemoryMax=5500M
+# if RAM runs out, the kernel kills this (restartable) model server first, never Pi Connect or the desktop
+OOMScoreAdjust=500
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

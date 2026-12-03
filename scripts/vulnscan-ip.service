@@ -1,0 +1,47 @@
+[Unit]
+Description=VulnScan IP - log threat analyzer web app + API (port 6969)
+After=network-online.target llama-server.service
+Wants=network-online.target llama-server.service
+
+[Service]
+User=project
+Group=project
+WorkingDirectory=/home/project/vulnscan-ip
+Environment=PYTHONUNBUFFERED=1
+# AI: "auto" = Groq cloud (gpt-oss-120b) when GROQ_API_KEY is set in .env, else the local model below.
+# A Groq failure (bad key, rate limit, network) falls back to the local model per request.
+Environment=VULNSCAN_AI_BACKEND=auto
+Environment=GROQ_MODEL=openai/gpt-oss-120b
+Environment=LLAMA_URL=http://127.0.0.1:8081
+Environment=VULNSCAN_MODEL=Qwen3.5-4B
+Environment=VULNSCAN_AI_THINKING=on
+Environment=VULNSCAN_AI_THINK_BUDGET=1024
+Environment=VULNSCAN_AI_SPEC=MTP
+Environment=VULNSCAN_LLAMA_VERSION=v1.0.0
+Environment=VULNSCAN_MAX_UPLOAD_MB=100
+# Optional: lock the public API behind a key (sent as X-API-Key):
+# Secrets (GROQ_API_KEY=...) live in this file, mode 600, never in this unit; values there override the ones above
+EnvironmentFile=-/home/project/vulnscan-ip/.env
+# Environment=VULNSCAN_API_KEY=change-me
+# Environment=VULNSCAN_REQUIRE_KEY=1
+ExecStart=/home/project/vulnscan-ip/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 6969 --workers 1 --no-proxy-headers --timeout-keep-alive 30 --limit-concurrency 300 --no-server-header --log-level info
+Restart=always
+RestartSec=3
+MemoryHigh=1500M
+MemoryMax=2G
+TasksMax=200
+# sandboxing: the app can only write its own data folder
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/project/vulnscan-ip/data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictRealtime=true
+
+[Install]
+WantedBy=multi-user.target

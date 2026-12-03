@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="VulnScan IP - upload any log file and get attacker IPs, attacks, a full timeline and an incident report, analysed on a Raspberry Pi 5 with a local AI model.">
+<title>VulnScan IP · Log Threat Analyzer</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/app.css?v=16">
+<script src="/static/app.js?v=16" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a99bff"/><stop offset="1" stop-color="#6a5ae0"/></linearGradient></defs>
+      <path d="M32 4 8 13v17c0 15 10.3 26.6 24 30 13.7-3.4 24-15 24-30V13L32 4Z" fill="url(#lg)"/>
+      <circle cx="30" cy="30" r="11" fill="none" stroke="#fff" stroke-width="4"/><path d="m38 38 9 9" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="30" cy="30" r="3.5" fill="#fff"/></svg>
+    <div><b>VulnScan IP</b><small>Log threat analyzer · Raspberry Pi 5</small></div>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" role="tab" data-view="analyze" aria-selected="true">Analyze</button>
+    <button class="tab" role="tab" data-view="library" aria-selected="false">Attack library</button>
+    <button class="tab" role="tab" data-view="history" aria-selected="false">History</button>
+    <button class="tab" role="tab" data-view="api" aria-selected="false">API</button>
+  </nav>
+  <div class="top-right">
+    <span class="pill" id="aiPill" title="Local AI model"><span class="dot"></span><span>AI</span> <b id="aiName">checking...</b></span>
+    <span class="pill" id="piPill" title="Raspberry Pi status"><span class="dot good"></span><span id="piText">Pi 5</span></span>
+    <button class="icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light or dark theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- ======================================================== ANALYZE -->
+  <section id="view-analyze" data-view-panel="analyze">
+    <div id="uploader" class="card hero">
+      <h1>Scan logs for attacks</h1>
+      <p class="lead">Drop any log file: web, auth, firewall, IDS, Windows, cloud, JSON or CSV. VulnScan IP finds every attacking IP,
+        reconstructs the attack step by step on a timeline, maps it to MITRE ATT&amp;CK and writes an incident report with a local AI model.</p>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose log files to upload">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <b>Drop log files here</b>
+        <span class="muted">or <span class="linkbtn">browse</span> · several files at once · max 100 MB per scan (compress big logs)</span>
+        <div class="formats" aria-label="Supported formats">
+          <span>Apache / Nginx / IIS</span><span>auth.log · secure</span><span>sudo · su · cron</span><span>UFW · iptables</span>
+          <span>Snort · Suricata EVE</span><span>Windows XML / CSV / JSON</span><span>Zeek</span><span>auditd</span><span>Cisco ASA · CEF</span>
+          <span>AWS VPC · CloudTrail</span><span>fail2ban</span><span>JSON / CSV / text</span><span>.gz .zip .tar .bz2 .xz</span>
+        </div>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+      <div class="filelist" id="fileList"></div>
+      <textarea class="paste" id="pasteBox" placeholder="...or paste log lines here" hidden spellcheck="false"></textarea>
+      <div class="actions">
+        <button class="btn primary" id="scanBtn" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Scan logs</button>
+        <button class="btn ghost" id="pasteBtn">Paste logs instead</button>
+        <label class="small muted" style="margin-left:auto;display:flex;gap:6px;align-items:center"><input type="checkbox" id="autoAi" checked> Auto-write AI summary</label>
+      </div>
+      <div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <span id="privacyNote">Logs are analysed on this Raspberry Pi and never sent to a third party. The AI model runs locally. Results are kept for 30 days and listed only in your browser.</span></div>
+      <div class="progress" id="progress" hidden>
+        <div class="radar" aria-hidden="true"></div>
+        <div>
+          <b id="pStage">Uploading...</b>
+          <div class="bar" id="pBar"><i></i></div>
+          <div class="pstat" id="pStat"></div>
+        </div>
+      </div>
+    </div>
+    <div id="results" hidden></div>
+  </section>
+
+  <!-- ======================================================== LIBRARY -->
+  <section id="view-library" data-view-panel="library" hidden>
+    <div class="card" style="margin-bottom:14px">
+      <div class="card-h"><h2>Attack library</h2><span class="sub" id="libCount"></span></div>
+      <p class="muted" style="margin:0">Every attack VulnScan IP can recognise, in kill-chain order, with MITRE ATT&amp;CK techniques, what it looks like in logs and how to respond.
+        Attacks found in the scan you have open are highlighted.</p>
+    </div>
+    <div class="lib-tools">
+      <input class="input" id="libSearch" placeholder="Search attacks, techniques, indicators..." style="min-width:280px">
+      <select class="input" id="libStage"><option value="">All stages</option></select>
+      <label class="small muted"><input type="checkbox" id="libFound"> Only detected in current scan</label>
+    </div>
+    <div class="lib" id="lib"></div>
+  </section>
+
+  <!-- ======================================================== HISTORY -->
+  <section id="view-history" data-view-panel="history" hidden>
+    <div class="card">
+      <div class="card-h"><h2>Your scans</h2><span class="sub">stored on the Pi for 30 days · remembered in this browser</span>
+        <div class="right"><button class="btn sm ghost" id="histClear">Forget list</button></div></div>
+      <div class="hist" id="hist"></div>
+    </div>
+    <div class="card" id="allScansCard" style="margin-top:16px" hidden>
+      <div class="card-h"><h2>All scans on this Pi</h2><span class="sub">visible because you are on the local network</span></div>
+      <div class="hist" id="allScans"></div>
+    </div>
+  </section>
+
+  <!-- ======================================================== API -->
+  <section id="view-api" data-view-panel="api" hidden>
+    <div class="grid g2b">
+      <div class="card">
+        <div class="card-h"><h2>REST API</h2><div class="right"><a class="btn sm" href="/docs" target="_blank" rel="noopener">Interactive docs (Swagger)</a><a class="btn sm ghost" href="/redoc" target="_blank" rel="noopener">ReDoc</a></div></div>
+        <p class="muted" style="margin-top:0">Send any log file and get JSON back: detections, attacker IPs, timeline, kill chain, IOCs and recommendations. The same API powers this page.</p>
+        <h3 class="small muted">Upload files (multipart)</h3>
+        <pre class="code" id="apiEx1"></pre>
+        <h3 class="small muted">Raw body / pipe from a server</h3>
+        <pre class="code" id="apiEx2"></pre>
+        <h3 class="small muted">Big files: start, poll, fetch</h3>
+        <pre class="code" id="apiEx3"></pre>
+        <h3 class="small muted">Python</h3>
+        <pre class="code" id="apiEx4"></pre>
+      </div>
+      <div class="card">
+        <div class="card-h"><h2>Endpoints</h2></div>
+        <div id="apiList"></div>
+        <p class="small muted" style="margin-top:14px">Limits: 100 MB per request (Cloudflare's limit; .gz/.zip count compressed), 40 scans and 20 AI requests per hour per IP.
+          Scans run one at a time so the Pi stays responsive.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>VulnScan IP · rules engine + local AI on Raspberry Pi 5 · <a href="/docs">API docs</a></footer>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

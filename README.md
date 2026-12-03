@@ -1,4 +1,4 @@
-# VulnScan IP
+# soc_log_analyser (VulnScan IP)
 
 Log threat analyzer for the Raspberry Pi 5. Upload any log file (website or API). VulnScan IP then:
 - finds every attacking IP
@@ -146,4 +146,3 @@ tests/model_compare.py  LLM benchmark on the Pi (outputs in tests/model_eval/)
 tests/ai_generality.py  AI report accuracy on any logs you give it (checks IPs, years, timeline, actions)
 docs/              model-choice.md (model research + benchmark), screenshots
 ```
-# soc_log_analyser

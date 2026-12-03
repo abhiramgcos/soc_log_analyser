@@ -1,0 +1,13 @@
+# secrets
+.env
+.env.*
+!.env.example
+# uploaded logs, scan results, runtime state
+data/
+# environment / generated
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.out
+.claude/

