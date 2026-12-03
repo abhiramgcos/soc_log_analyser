@@ -12,7 +12,7 @@ Log threat analyzer for the Raspberry Pi 5. Upload any log file (website or API)
 
 | | |
 |---|---|
-| Web app (LAN) | http://<pi-address>:6969 |
+| Web app (LAN) | `http://<pi-address>:6969` |
 | Public (optional) | any HTTPS tunnel or reverse proxy → port 6969 |
 | API docs | `/docs` (Swagger) · `/redoc` |
 
